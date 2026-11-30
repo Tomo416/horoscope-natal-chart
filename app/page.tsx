@@ -8,12 +8,15 @@ import ChartSummary from "@/components/ChartSummary";
 import Report from "@/components/Report";
 import { buildReport } from "@/lib/report";
 import { calculateChart } from "@/lib/astroCalc";
+import BlueprintSheet from "@/components/BlueprintSheet";
+import SheetSettingsPanel from "@/components/SheetSettingsPanel";
 import type { BirthInput, ChartData } from "@/lib/types";
 
 export default function Home() {
   const [chart, setChart] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sheet, setSheet] = useState(false);
 
   const handleSubmit = (input: BirthInput) => {
     setLoading(true); setError(""); setChart(null);
@@ -31,6 +34,9 @@ export default function Home() {
     }, 0);
   };
 
+  // お客様向けのブループリント・シート表示
+  if (chart && sheet) return <BlueprintSheet chart={chart} onClose={() => setSheet(false)} />;
+
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-10">
       <header className="no-print text-center">
@@ -41,10 +47,16 @@ export default function Home() {
 
       <BirthForm onSubmit={handleSubmit} loading={loading} />
 
+      <SheetSettingsPanel />
+
       {error && <div className="no-print rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
       {chart && (
-        <div id="result" className="no-print flex justify-end">
+        <div id="result" className="no-print flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => setSheet(true)}
+            className="rounded-lg bg-slate-800 px-5 py-2 font-bold text-white hover:bg-slate-700">
+            📄 ブループリント・シートを表示
+          </button>
           <button type="button" onClick={() => window.print()}
             className="rounded-lg border border-indigo-600 px-5 py-2 font-bold text-indigo-700 hover:bg-indigo-50">
             🖨 印刷する
