@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { loadSettings, saveSettings, type SheetSettings } from "@/components/BlueprintSheet";
+import { loadSettings, saveSettings, type SheetSettings } from "@/lib/sheetSettings";
 
 /** ブループリント・シートに載せるサロン名・カウンセラー名の設定（この端末のブラウザに保存） */
 export default function SheetSettingsPanel() {
@@ -15,7 +15,7 @@ export default function SheetSettingsPanel() {
   const field = "mt-1 w-full rounded border border-slate-300 px-3 py-2";
   return (
     <details className="no-print rounded-2xl bg-white p-4 text-sm shadow">
-      <summary className="cursor-pointer font-semibold">ブループリント・シートの設定（サロン名・カウンセラー名）</summary>
+      <summary className="cursor-pointer font-semibold">お客様画面の設定（サロン名・カウンセラー名）</summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label>サロン名
           <input value={s.salon} onChange={(e) => update({ salon: e.target.value })} className={field} />
