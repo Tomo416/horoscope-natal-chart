@@ -92,7 +92,6 @@ export default function Home() {
       {chart && (
         <section className="card space-y-6 rounded-2xl bg-white p-4 shadow sm:p-6">
           <h2 className="text-xl font-bold">あなたのホロスコープ</h2>
-          <p className="no-print text-sm text-slate-500">星や星座の記号、線にマウスを乗せる（スマホではタップする）と解説が表示されます。</p>
           <HoroscopeChart chart={chart} />
           <ChartSummary chart={chart} />
         </section>
