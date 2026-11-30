@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PLANETS } from "@/data/planets";
 import { SIGNS, ELEMENT_COLORS, signOf, degreeInSign } from "@/data/signs";
 import { ASPECTS } from "@/data/aspects";
+import { HOUSES } from "@/data/chartMeanings";
+import { planetInSignText, planetInHouseText, houseSignText } from "@/lib/chartText";
 import type { ChartData } from "@/lib/types";
 
 const SIZE = 600;
@@ -107,6 +109,35 @@ export default function HoroscopeChart({ chart }: { chart: ChartData }) {
           return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#94a3b8" />;
         })}
 
+        {/* ハウスの当たり判定（ポイントするとハウスの意味を表示。時間判明時のみ） */}
+        {houses?.map((cusp, i) => {
+          const next = houses[(i + 1) % 12];
+          const span = (((next - cusp) % 360) + 360) % 360;
+          const o1 = pt(cusp, R_SIGN_IN), o2 = pt(cusp + span, R_SIGN_IN);
+          const i2 = pt(cusp + span, R_HOUSE_IN), i1 = pt(cusp, R_HOUSE_IN);
+          const large = span > 180 ? 1 : 0;
+          const d = `M${o1.x},${o1.y} A${R_SIGN_IN},${R_SIGN_IN} 0 ${large} 0 ${o2.x},${o2.y} L${i2.x},${i2.y} A${R_HOUSE_IN},${R_HOUSE_IN} 0 ${large} 1 ${i1.x},${i1.y} Z`;
+          const n = i + 1;
+          const h = HOUSES[i];
+          const cuspSign = signOf(cusp);
+          const inside = chart.planets.filter((p) => p.house === n);
+          const content = (
+            <>
+              <div className="text-base font-bold">第{n}ハウス：{h.title}</div>
+              <div className="mt-1">{h.meaning}</div>
+              <div className="mt-2 text-xs text-slate-600">{cuspSign.symbol} {houseSignText(n, cuspSign.index)}</div>
+              {inside.length > 0 && (
+                <div className="mt-2 border-t pt-2 text-xs">
+                  <span className="font-semibold">このハウスにある星：</span>
+                  {inside.map((p) => `${PLANETS[p.key].symbol}${PLANETS[p.key].name}`).join("・")}
+                  <span className="text-slate-500">（星をポイントすると働き方が見られます）</span>
+                </div>
+              )}
+            </>
+          );
+          return <path key={`hit${i}`} d={d} className="house-hit" {...handlers(content)} />;
+        })}
+
         {/* ハウス線（時間判明時のみ） */}
         {houses?.map((cusp, i) => {
           const a = pt(cusp, R_SIGN_IN), b = pt(cusp, R_HOUSE_IN);
@@ -156,12 +187,20 @@ export default function HoroscopeChart({ chart }: { chart: ChartData }) {
           const real = pt(p.longitude, R_SIGN_IN);
           const tick = pt(p.longitude, R_SIGN_IN - 12);
           const pos = pt(displayLon[p.key], R_PLANET);
+          const house = houses ? p.house : undefined;
           const content = (
             <>
               <div className="text-base font-bold" style={{ color: info.color }}>{info.symbol} {info.name}{p.retrograde && <span className="ml-1 text-xs">（逆行中）</span>}</div>
-              <div className="text-xs text-slate-500">{info.catchCopy}</div>
-              <div className="mt-1">{sign.symbol} {sign.name} {degreeInSign(p.longitude)}</div>
-              <div className="mt-1">{info.role}</div>
+              <div className="text-xs text-slate-500">{info.catchCopy}　—　{info.role}</div>
+              <div className="mt-2 font-semibold">{sign.symbol} {sign.name}にある{info.name}<span className="ml-1 text-xs font-normal text-slate-500">{degreeInSign(p.longitude)}</span></div>
+              <div className="mt-1">{planetInSignText(p.key, sign.index)}</div>
+              {house && (
+                <>
+                  <div className="mt-2 border-t pt-2 font-semibold">第{house}ハウス（{HOUSES[house - 1].title}）にある{info.name}</div>
+                  <div className="mt-1">{planetInHouseText(p.key, house)}</div>
+                </>
+              )}
+              {p.retrograde && <div className="mt-2 text-xs text-slate-500">逆行中の星は、その力が内側に向かい、じっくり熟成されて表れやすいとされます。</div>}
             </>
           );
           return (
@@ -174,17 +213,23 @@ export default function HoroscopeChart({ chart }: { chart: ChartData }) {
         })}
       </svg>
 
-      {tip && (
-        <div
-          className="no-print pointer-events-none absolute z-10 w-64 rounded-lg border border-slate-200 bg-white/95 p-3 text-sm text-slate-800 shadow-lg"
-          style={{
-            left: Math.min(Math.max(tip.x - 128, 0), (wrapRef.current?.clientWidth ?? 600) - 256),
-            top: tip.y + 16,
-          }}
-        >
-          {tip.content}
-        </div>
-      )}
+      {tip && (() => {
+        const w = wrapRef.current?.clientWidth ?? 600;
+        const width = Math.min(300, w - 8);
+        const below = tip.y < w * 0.5; // 下半分をポイントしたときは上側に出す
+        return (
+          <div
+            className="no-print pointer-events-none absolute z-10 max-h-[70vh] overflow-hidden rounded-lg border border-slate-200 bg-white/95 p-3 text-sm leading-relaxed text-slate-800 shadow-lg"
+            style={{
+              width,
+              left: Math.min(Math.max(tip.x - width / 2, 4), w - width - 4),
+              ...(below ? { top: tip.y + 16 } : { bottom: w - tip.y + 16 }),
+            }}
+          >
+            {tip.content}
+          </div>
+        );
+      })()}
     </div>
   );
 }

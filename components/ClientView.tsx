@@ -20,7 +20,7 @@ export default function ClientView({ chart, session, theme, onTheme, onClose }: 
   onClose: () => void;
 }) {
   const [settings, setSettings] = useState<SheetSettings>({ salon: "", counselor: "" });
-  const [tab, setTab] = useState<Tab>(theme);
+  const [tab, setTab] = useState<Tab>("chart"); // ホロスコープを最初に表示
   useEffect(() => { setSettings(loadSettings()); }, []);
 
   const select = (t: Tab) => { setTab(t); if (t !== "chart") onTheme(t); };
@@ -42,7 +42,7 @@ export default function ClientView({ chart, session, theme, onTheme, onClose }: 
         </header>
 
         <nav className="mt-6 grid grid-cols-4 gap-2 text-xs sm:text-base">
-          {[...session.themes.map((t) => ({ id: t.id as Tab, label: t.title, icon: t.icon })), { id: "chart" as Tab, label: "星の配置", icon: "✦" }].map((t) => (
+          {[{ id: "chart" as Tab, label: "ホロスコープ", icon: "✦" }, ...session.themes.map((t) => ({ id: t.id as Tab, label: t.title, icon: t.icon }))].map((t) => (
             <button key={t.id} type="button" onClick={() => select(t.id)}
               className={`whitespace-nowrap rounded-xl px-1 py-3 font-semibold ${tab === t.id ? "bg-slate-800 text-white shadow" : "bg-white text-slate-600 hover:bg-slate-100"}`}>
               <span className="block text-xl">{t.icon}</span>{t.label}
@@ -52,7 +52,8 @@ export default function ClientView({ chart, session, theme, onTheme, onClose }: 
 
         <main className="mt-6">
           {tab === "chart" && (
-            <div className="rounded-3xl bg-white p-4 shadow-sm sm:p-8">
+            <div className="rounded-3xl bg-white p-3 shadow-sm sm:p-6">
+              <p className="mb-2 text-center text-sm text-slate-500">星・星座・ハウスに触れると、意味が表示されます</p>
               <HoroscopeChart chart={chart} />
             </div>
           )}

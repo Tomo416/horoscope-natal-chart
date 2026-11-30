@@ -39,3 +39,7 @@
   .sheet-name::placeholder { color: transparent; }
   .sheet-name { border-bottom: 1px solid #334155 !important; }
 }
+
+/* チャートのハウス当たり判定（ポイントすると薄く色づく） */
+.house-hit { fill: transparent; cursor: pointer; transition: fill .15s; }
+.house-hit:hover { fill: rgba(99, 102, 241, 0.08); }
