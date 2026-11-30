@@ -41,3 +41,8 @@ APIキーや環境変数の設定は不要です。
 1. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする（初回のみ）
 2. `main` に push すると `.github/workflows/deploy.yml` が実行され、
    `https://<ユーザー名>.github.io/horoscope-natal-chart/` に公開されます
+
+## セッションモード（対面30分カウンセリング用）
+- 計算後に表示される **セッション用メモ**（カウンセラー用）：恋愛・結婚／仕事・将来／人生 のタブごとに、要点・問いかけ例・この先の目安・根拠を表示。30分タイマー付き（導入3分→テーマ20分→まとめ7分）
+- **📱 お客様画面を表示**：文章を出さず、星のアイコンとキーワードだけを大きく表示する「ブループリント・シート」。タブはカウンセラー画面と連動。右上の「⋯」で戻る
+- キーワードと問いかけ例は `data/sessionKeywords.ts`、組み立ては `lib/session.ts`

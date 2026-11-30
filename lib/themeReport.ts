@@ -40,7 +40,7 @@ const norm = (d: number) => ((d % 360) + 360) % 360;
 const first = (s: string) => (s.match(/^.*?。/) ?? [s])[0];
 
 /** 平均月交点（ドラゴンヘッド）の黄経 */
-function meanNode(input: ChartData["input"]) {
+export function meanNode(input: ChartData["input"]) {
   const [y, m, d] = input.date.split("-").map(Number);
   const [h, mi] = input.timeUnknown || !input.time ? [12, 0] : input.time.split(":").map(Number);
   const jd = Date.UTC(y, m - 1, d, h - input.tzone, mi) / 86400000 + 2440587.5;
