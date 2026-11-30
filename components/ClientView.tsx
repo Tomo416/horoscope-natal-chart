@@ -53,7 +53,6 @@ export default function ClientView({ chart, session, theme, onTheme, onClose }: 
         <main className="mt-6">
           {tab === "chart" && (
             <div className="rounded-3xl bg-white p-3 shadow-sm sm:p-6">
-              <p className="mb-2 text-center text-sm text-slate-500">星・星座・ハウスに触れると、意味が表示されます</p>
               <HoroscopeChart chart={chart} />
             </div>
           )}
