@@ -57,7 +57,7 @@ export default function Home() {
         <p className="mt-2 text-sm"><Link href="/kantei/" className="text-indigo-700 underline">仕事・お金・人間関係・恋愛・人生のテーマ別鑑定はこちら</Link></p>
       </header>
 
-      <BirthForm onSubmit={handleSubmit} loading={loading} />
+      <BirthForm onSubmit={handleSubmit} onClear={() => { setChart(null); setError(""); }} loading={loading} />
 
       <SheetSettingsPanel />
 

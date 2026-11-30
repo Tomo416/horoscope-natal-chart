@@ -38,7 +38,7 @@ export default function Kantei() {
         <p className="mt-2 text-sm"><Link href="/" className="text-indigo-700 underline">ホロスコープを見る</Link></p>
       </header>
 
-      <BirthForm onSubmit={handleSubmit} loading={loading} />
+      <BirthForm onSubmit={handleSubmit} onClear={() => { setChart(null); setReport(null); setError(""); }} loading={loading} />
 
       {error && <div className="no-print rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
