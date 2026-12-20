@@ -49,6 +49,10 @@ input:focus,select:focus,button:focus-visible,.seg button:focus-visible,[tabinde
 .dots{display:flex;gap:8px;margin-bottom:14px}
 .dots i{width:18px;height:18px;border-radius:50%;background:var(--neu);display:block}
 .dots i.on{background:var(--gold)}
+.dots.bad i.on{background:var(--rose)}
+.adv{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px}
+.adv b{display:block;margin-bottom:4px}
+.adv ul{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:15px}
 .verdict p{margin:0 0 8px;max-width:52ch}
 .verdict .k{color:var(--sub);font-size:14px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
@@ -768,6 +772,20 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
   const CONJ_T = t => `${t}が強く結びつく。お互いに大きな影響を与え合う`;
   const ORB = { Sun: 6, Moon: 6, Mercury: 5, Venus: 5, Mars: 5, Jupiter: 4, Saturn: 4 };
 
+  // 調整値：多数の生年月日の組み合わせで計算した平均とばらつき（w=天体の動き, c=12年周期, k=9年周期, t=5段階の境目）
+  const CAL = { w: [1.44, 2.55], c: [0.27, 0.83], k: [-0.03, 1.35], t: [-1.7, -0.6, 0.55, 1.8] };
+  const ADV = {
+    Moon: { love: '気持ちは察してもらうのを待たず、言葉にして伝え合うこと。', family: '感情が高ぶった時は一度離れて、落ち着いてから話す習慣を。', work: '相手の気分の波を責めず、大事な話は落ち着いている時にすること。' },
+    Venus: { love: '好みや楽しみ方の違いは、別々に楽しむ時間を作って尊重し合うこと。', family: 'お金の使い方や好みに、口を出しすぎないこと。', work: 'こだわりやセンスの違いは、担当を分けて任せ合うこと。' },
+    Mars: { love: 'ケンカになりそうな時はすぐに言い返さず、一晩おいてから話すこと。', family: 'ペースの違いを急かさず、それぞれのやり方に任せること。', work: '役割と決める人を先に決めておき、主導権争いを防ぐこと。' },
+    Saturn: { love: '相手を縛ったり、自分が我慢しすぎたりしないこと。不満は小さいうちに言葉に。', family: '厳しさや遠慮が出やすいので、感謝をこまめに言葉にすること。', work: '相手の慎重さや厳しさを否定せず、確認の場を設けること。' },
+    Mercury: { love: '話す時は結論から、聞く時は最後まで。大事な約束は文字でも残すこと。', family: '言い方ひとつで誤解が生まれやすいので、短く穏やかに伝えること。', work: '指示や合意は口頭だけにせず、文字で共有すること。' },
+    Sun: { love: '相手の生き方や目標を変えようとせず、応援する側に回ること。', family: 'お互いの進む道は違って当然と認め、口出しを控えめにすること。', work: '目標と優先順位を最初にすり合わせておくこと。' },
+    Jupiter: { love: '期待をふくらませすぎず、約束は小さく具体的にすること。', family: '甘やかしすぎ・頼りすぎに気をつけること。', work: '計画を広げすぎず、できることから確実に進めること。' },
+  };
+  const ADV_ORDER = ['Moon', 'Venus', 'Mars', 'Saturn', 'Mercury', 'Sun', 'Jupiter'];
+  function pairAdvice(a, b, rel) { const p = ADV_ORDER.find(x => x === a || x === b); return p ? ADV[p][rel] : ''; }
+
   function key(a, b) { return [a, b].sort().join('-'); }
 
   const SIGN_ASP = { 0: [0, 'conj', '重なる'], 2: [60, 'soft', '支え合う'], 10: [60, 'soft', '支え合う'], 4: [120, 'soft', '後押しし合う'], 8: [120, 'soft', '後押しし合う'], 3: [90, 'hard', 'ぶつかる'], 9: [90, 'hard', 'ぶつかる'], 6: [180, 'opp', '向かい合う'] };
@@ -801,13 +819,13 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
         for (const h of hits) {
           const w = (WEIGHT[rel][k] || 1) * h.f;
           const heavy = [a, b].some(x => x === 'Mars' || x === 'Saturn');
-          let v = h.kind === 'soft' ? 1 : h.kind === 'conj' ? (heavy ? 0.3 : 1) : h.kind === 'opp' ? -0.4 : -0.8;
-          if (h.kind === 'opp' && k === 'Moon-Sun') v = 0.3; // 太陽と月の向かい合いは引き合い
+          let v = h.kind === 'soft' ? 1 : h.kind === 'conj' ? (heavy ? -0.6 : 0.8) : h.kind === 'opp' ? -0.8 : -1.1;
+          if (h.kind === 'opp' && k === 'Moon-Sun') v = 0.2; // 太陽と月の向かい合いは引き合い
           v *= w;
           score += v;
           const theme = THEME[k] || `${WORD[a]}と${WORD[b]}`;
           const sub = h.kind === 'soft' ? SOFT_T[rel](theme) : h.kind === 'conj' ? CONJ_T(theme) : HARD_T[rel](theme);
-          items.push({ s: v, a, b, text: `Aの${PN[a]}とBの${PN[b]}が${h.nm}${h.bySign ? '（星座で判定）' : ''}`, sub, theme });
+          items.push({ s: v, a, b, adv: v < -0.2 ? pairAdvice(a, b, rel) : '', text: `Aの${PN[a]}とBの${PN[b]}が${h.nm}${h.bySign ? '（星座で判定）' : ''}`, sub, theme });
         }
       }
     }
@@ -819,19 +837,20 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     const ea = Math.floor(NA.Sun / 30) % 4, eb = Math.floor(NB.Sun / 30) % 4;
     const signA = S.SIGNS[Math.floor(NA.Sun / 30)], signB = S.SIGNS[Math.floor(NB.Sun / 30)];
     let ev = 0, et = '';
-    if (ea === eb) { ev = 0.6; et = `どちらも${ELEM[ea]}の星座。感覚が近く、分かり合いやすい`; }
-    else if ((ea + eb) === 2 || (ea + eb) === 4) { ev = 0.4; et = `${ELEM[ea]}と${ELEM[eb]}の星座。お互いを活かし合う組み合わせ`; }
-    else { ev = -0.1; et = `${ELEM[ea]}と${ELEM[eb]}の星座。持っていないものを教え合える`; }
+    if (ea === eb) { ev = 0.5; et = `どちらも${ELEM[ea]}の星座。感覚が近く、分かり合いやすい`; }
+    else if ((ea + eb) === 2 || (ea + eb) === 4) { ev = 0.3; et = `${ELEM[ea]}と${ELEM[eb]}の星座。お互いを活かし合う組み合わせ`; }
+    else { ev = (ea + eb) === 3 ? -0.5 : -0.3; et = `${ELEM[ea]}と${ELEM[eb]}の星座。感じ方やテンポがかなり違う組み合わせ`; }
     score += ev;
-    items.push({ s: ev, text: `太陽星座：${signA}と${signB}`, sub: et, sign: true });
+    items.push({ s: ev, adv: ev < 0 ? '感じ方やペースが違うのは自然なこと。「相手が間違っている」ではなく「やり方が違う」と受けとめると、ぐっと楽になります。' : '', text: `太陽星座：${signA}と${signB}`, sub: et, sign: true });
     items.sort((x, y) => Math.abs(y.s) - Math.abs(x.s));
-    return { score: clamp(score / 2.5, -2, 2), items };
+    return { raw: score, score: clamp((score - CAL.w[0]) / CAL.w[1], -2, 2), items };
   }
 
   /* 12年周期：生まれた日の干支どうしの関係と、運気の波 */
   const GAN = '甲乙丙丁戊己庚辛壬癸', ZHI = '子丑寅卯辰巳午未申酉戌亥';
   const KANGO = [[0, 5], [1, 6], [2, 7], [3, 8], [4, 9]];
   const SHIGO = [[0, 1], [2, 11], [3, 10], [4, 9], [5, 8], [6, 7]];
+  const GAI = [[0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10]];
   const SANGO = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
   const BAD = ['陰影', '停止', '減退'];
   function cycle12(RA, RB, rel, fromY) {
@@ -839,11 +858,12 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     const items = []; let score = 0;
     const has = (list, x, y) => list.some(p => (p[0] === x && p[1] === y) || (p[0] === y && p[1] === x));
     if (has(KANGO, ga, gb)) { score += 1.5; items.push({ s: 1.5, text: `日干の干合（${GAN[ga]}と${GAN[gb]}）`, sub: '自然に引き合い、結びつきの強い組み合わせ' }); }
-    else if (ga === gb) { score += 0.5; items.push({ s: 0.5, text: `日干が同じ（${GAN[ga]}）`, sub: '価値観が似ていて、分かり合いやすい' }); }
+    else if (ga === gb) { score += 0.3; items.push({ s: 0.3, text: `日干が同じ（${GAN[ga]}）`, sub: '価値観が似ていて、分かり合いやすい' }); }
     if (has(SHIGO, za, zb)) { score += 1; items.push({ s: 1, text: `日支の支合（${ZHI[za]}と${ZHI[zb]}）`, sub: '助け合い、足りないところを補い合える' }); }
-    else if (za !== zb && SANGO.some(g => g.includes(za) && g.includes(zb))) { score += 0.8; items.push({ s: 0.8, text: `日支の三合（${ZHI[za]}と${ZHI[zb]}）`, sub: '同じ方向を向いて協力できる' }); }
-    else if ((za + 6) % 12 === zb) { score -= 1; items.push({ s: -1, text: `日支の冲（${ZHI[za]}と${ZHI[zb]}）`, sub: rel === 'work' ? '考え方が正反対。役割を分けると強いチームに' : '正反対の性質。ぶつかりやすいが、学びも大きい' }); }
-    else if (za === zb) { score += 0.3; items.push({ s: 0.3, text: `日支が同じ（${ZHI[za]}）`, sub: '暮らしのリズムが似ている' }); }
+    else if (za !== zb && SANGO.some(g => g.includes(za) && g.includes(zb))) { score += 0.6; items.push({ s: 0.6, text: `日支の三合（${ZHI[za]}と${ZHI[zb]}）`, sub: '同じ方向を向いて協力できる' }); }
+    else if ((za + 6) % 12 === zb) { score -= 1.6; items.push({ s: -1.6, adv: '同じことを求め合うとぶつかります。違いを役割分担に変え、近づきすぎない距離感を保つと、強い組み合わせになります。', text: `日支の冲（${ZHI[za]}と${ZHI[zb]}）`, sub: rel === 'work' ? '考え方が正反対。役割を分けると強いチームに' : '正反対の性質。ぶつかりやすいが、学びも大きい' }); }
+    else if (has(GAI, za, zb)) { score -= 1; items.push({ s: -1, text: `日支の害（${ZHI[za]}と${ZHI[zb]}）`, sub: '悪気のない小さなすれ違いが、少しずつ積もりやすい', adv: '気になったことは溜めずに、その日のうちに軽く話しておくこと。小さな「ありがとう」「ごめんね」が関係を守ります。' }); }
+    else if (za === zb) { score += 0.2; items.push({ s: 0.2, text: `日支が同じ（${ZHI[za]}）`, sub: '暮らしのリズムが似ている' }); }
     // 運気の波
     let both = 0, oneOnly = 0;
     const yrs = [];
@@ -853,9 +873,13 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
       yrs.push({ y, a: S.rokuYear(RA, y), b: S.rokuYear(RB, y) });
     }
     if (RA.ku === RB.ku && RA.plus === RB.plus) items.push({ s: 0.2, text: '運気の波がぴったり同じ', sub: '良い時期は一緒に進めるが、大殺界も同時に来る。その3年は二人とも慎重に' });
-    else if (both === 0) { score += 0.6; items.push({ s: 0.6, text: '大殺界の時期が重ならない', sub: 'どちらかが不調の時、もう一人が支えられる' }); }
-    else items.push({ s: 0, text: `大殺界が${both}年重なる`, sub: '重なる年は大きな決断を二人とも控えめに' });
-    return { score: clamp(score, -2, 2), items, yrs };
+    else if (both === 0) { score += 0.4; items.push({ s: 0.4, text: '大殺界の時期が重ならない', sub: 'どちらかが不調の時、もう一人が支えられる' }); }
+    else {
+      const ys = yrs.filter(x => BAD.includes(x.a) && BAD.includes(x.b)).map(x => x.y);
+      const v = both >= 2 ? -0.6 : -0.2; score += v;
+      items.push({ s: v, text: `大殺界が${both}年重なる`, sub: '重なる年は二人とも運気が下がり、支え合いにくい', adv: `大殺界が重なる年（${ys.join('・')}年）は、結婚・同居・転居・大きな契約などの決断を急がないこと。` });
+    }
+    return { raw: score, score: clamp((score - CAL.c[0]) / CAL.c[1], -2, 2), items, yrs };
   }
 
   /* 9年周期：本命星の五行 */
@@ -865,20 +889,21 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
   function cycle9(HA, HB, rel) {
     const a = GOGYO[HA.star], b = GOGYO[HB.star];
     let s = 0, t = '', sub = '';
-    if (a === b) { s = 1.2; t = `比和（どちらも${a}）`; sub = '同じ性質どうし。気が合い、安心できる'; }
-    else if (SHENG[a] === b) { s = 1.6; t = `相生（Aの${a}がBの${b}を生かす）`; sub = 'AがBを育て、支える関係'; }
-    else if (SHENG[b] === a) { s = 1.6; t = `相生（Bの${b}がAの${a}を生かす）`; sub = 'BがAを育て、支える関係'; }
-    else if (KE[a] === b) { s = -1; t = `相剋（Aの${a}がBの${b}を抑える）`; sub = rel === 'work' ? 'Aが主導しやすい。Bの意見を聞く場を作ると良い' : 'Aの強さがBの負担になりやすい。思いやりで和らぐ'; }
-    else { s = -1; t = `相剋（Bの${b}がAの${a}を抑える）`; sub = rel === 'work' ? 'Bが主導しやすい。Aの意見を聞く場を作ると良い' : 'Bの強さがAの負担になりやすい。思いやりで和らぐ'; }
-    return { score: s, items: [{ s, text: `${HA.name}と${HB.name}：${t}`, sub }] };
+    if (a === b) { s = 0.8; t = `比和（どちらも${a}）`; sub = '同じ性質どうし。気が合い、安心できる'; }
+    else if (SHENG[a] === b) { s = 1.3; t = `相生（Aの${a}がBの${b}を生かす）`; sub = 'AがBを育て、支える関係'; }
+    else if (SHENG[b] === a) { s = 1.3; t = `相生（Bの${b}がAの${a}を生かす）`; sub = 'BがAを育て、支える関係'; }
+    else if (KE[a] === b) { s = -1.6; t = `相剋（Aの${a}がBの${b}を抑える）`; sub = rel === 'work' ? 'Aが主導しやすい。Bの意見を聞く場を作ると良い' : 'Aの強さがBの負担になりやすい。思いやりで和らぐ'; }
+    else { s = -1.6; t = `相剋（Bの${b}がAの${a}を抑える）`; sub = rel === 'work' ? 'Bが主導しやすい。Aの意見を聞く場を作ると良い' : 'Bの強さがAの負担になりやすい。思いやりで和らぐ'; }
+    const adv = s >= 0 ? '' : KE[a] === b ? 'Aは主導しすぎず、Bの意見を先に聞くこと。Bは我慢をため込まず、気持ちを言葉にすること。' : 'Bは主導しすぎず、Aの意見を先に聞くこと。Aは我慢をため込まず、気持ちを言葉にすること。';
+    return { raw: s, score: clamp((s - CAL.k[0]) / CAL.k[1], -2, 2), items: [{ s, text: `${HA.name}と${HB.name}：${t}`, sub, adv }] };
   }
 
   function level(total) {
-    if (total >= 3) return ['とても良い', 5];
-    if (total >= 1.5) return ['良い', 4];
-    if (total >= 0) return ['穏やか', 3];
-    if (total >= -1.5) return ['工夫で育つ', 2];
-    return ['学び合う', 1];
+    if (total >= CAL.t[3]) return ['とても良い', 5];
+    if (total >= CAL.t[2]) return ['良い', 4];
+    if (total >= CAL.t[1]) return ['ふつう', 3];
+    if (total >= CAL.t[0]) return ['やや悪い', 2];
+    return ['悪い', 1];
   }
 
   function run(A, B, rel, sy, sm, months) {
@@ -898,7 +923,7 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
     return {
       A: { natal: NA, r: RA, h: HA, moon: MA, sign: S.SIGNS[Math.floor(NA.Sun / 30)] },
       B: { natal: NB, r: RB, h: HB, moon: MB, sign: S.SIGNS[Math.floor(NB.Sun / 30)] },
-      west, c12, c9, total, level: level(total), months: mons
+      west, c12, c9, total, level: level(total), advice: [...west.items, ...c12.items, ...c9.items].filter(x => x.adv).sort((x, y) => x.s - y.s).map(x => x.adv).filter((x, i, a) => a.indexOf(x) === i).slice(0, 5), months: mons
     };
   }
   root.Aishou = { run };
@@ -913,9 +938,9 @@ $('sm').value = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStar
 let REL = 'love', R = null, SEL = 0, NA = 'Aさん', NB = 'Bさん';
 const RELN = { love: '恋愛・夫婦', family: '親子・家族', work: '仕事・友人' };
 const SUMMARY = {
- love: ['お互いを自然に高め合える、とても恵まれたご縁です', '一緒にいて心地よく、育てがいのあるご縁です', '穏やかで落ち着いた関係を築けるご縁です', '違いが多いぶん、歩み寄るほど深まるご縁です', 'ぶつかりながら互いを磨き合う、学びの大きいご縁です'],
- family: ['支え合いが自然にできる、温かい家族のご縁です', '安心して頼り合える関係です', 'ほどよい距離で穏やかに過ごせる関係です', '距離感の工夫で、ぐっと楽になる関係です', '学び合うために出会った、意味の深い関係です'],
- work: ['役割が噛み合い、大きな成果を出せる組み合わせです', '協力しやすく、信頼を築きやすい組み合わせです', '落ち着いて一緒に仕事ができる組み合わせです', '役割を分けると力を発揮する組み合わせです', '考え方の違いが、新しい発想を生む組み合わせです']
+ love: ['お互いを自然に高め合える、とても相性の良いふたりです。', '一緒にいて心地よく、関係を育てやすい相性です。', '良いところも難しいところもある、ふつうの相性です。関わり方しだいで良くも悪くもなります。', '考え方や感じ方の違いが目立ち、すれ違いやすい相性です。意識して歩み寄ることが必要です。', '相性は悪いです。自然にまかせるとぶつかりやすく、お互いに疲れやすい組み合わせです。ただし縁がないという意味ではなく、関わり方のルールを決めれば関係は守れます。'],
+ family: ['支え合いが自然にできる、とても相性の良い関係です。', '安心して頼り合える、相性の良い関係です。', '良いところも難しいところもある、ふつうの相性です。距離感しだいで心地よさが変わります。', '気持ちのすれ違いや摩擦が起きやすい相性です。言い方と距離感に気をつけることが大切です。', '相性は悪いです。距離が近いほど摩擦が出やすく、お互いに我慢がたまりやすい組み合わせです。無理に分かり合おうとせず、ほどよい距離を保つことが関係を守ります。'],
+ work: ['役割が噛み合い、大きな成果を出せるとても相性の良い組み合わせです。', '協力しやすく、信頼を築きやすい相性の良い組み合わせです。', '良いところも難しいところもある、ふつうの相性です。進め方しだいで成果が変わります。', '進め方や考え方の違いから、行き違いが起きやすい相性です。役割分担と確認が欠かせません。', '相性は悪いです。一緒に進めると衝突や行き違いが起きやすい組み合わせです。役割と決める人をはっきり分ければ、力を合わせることはできます。']
 };
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nm = s => s.replace(/A/g, '\u0001').replace(/B/g, '\u0002').replace(/\u0001/g, esc(NA)).replace(/\u0002/g, esc(NB));
@@ -946,19 +971,20 @@ function figure() {
    <text x="480" y="182" text-anchor="middle" font-size="19" fill="var(--sub)">${B.sign}</text>
    <text x="480" y="210" text-anchor="middle" font-size="19" fill="var(--sub)">${rb}</text>
    <text x="480" y="238" text-anchor="middle" font-size="19" fill="var(--sub)">${B.h.name}</text>
-   <text x="320" y="196" text-anchor="middle" font-size="30" font-weight="800" fill="var(--gold)" font-family="Shippori Mincho B1,serif">${lv}</text>
+   <text x="320" y="196" text-anchor="middle" font-size="30" font-weight="800" fill="${n <= 2 ? 'var(--rose)' : 'var(--gold)'}" font-family="Shippori Mincho B1,serif">${lv}</text>
    <text x="320" y="230" text-anchor="middle" font-size="18" fill="var(--sub)">${RELN[REL]}</text>
   </svg>`;
-  $('verdict').innerHTML = `<h2>${esc(NA)}と${esc(NB)}は<span style="white-space:nowrap">「${lv}」ご縁</span></h2>
-   <div class="dots" aria-label="5段階中${n}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>
+  $('verdict').innerHTML = `<h2>${esc(NA)}と${esc(NB)}の相性は<span style="white-space:nowrap">「${lv}」</span></h2>
+   <div class="dots ${n <= 2 ? 'bad' : ''}" aria-label="5段階中${n}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>
    <p>${SUMMARY[REL][5 - n]}</p>
-   ${goodBad()}`;
+   ${goodBad()}
+   ${R.advice.length ? `<div class="adv"><b>${n <= 3 ? 'うまくいくためのアドバイス' : 'さらに良い関係にするために'}</b><ul>${R.advice.map(a => `<li>${nm(a)}</li>`).join('')}</ul></div>` : ''}`;
 }
 function goodBad() {
   const all = [...R.west.items, ...R.c12.items, ...R.c9.items];
   const g = all.filter(x => x.s > 0.2).sort((a, b) => b.s - a.s)[0];
   const b = all.filter(x => x.s < -0.2).sort((a, b) => a.s - b.s)[0];
-  return `${g ? `<p><b>いちばんの強み</b>：${nm(g.sub)}</p>` : ''}${b ? `<p><b>気をつけたいところ</b>：${nm(b.sub)}</p>` : ''}`;
+  return `${g ? `<p><b>いちばんの強み</b>：${nm(g.sub)}</p>` : ''}${b ? `<p><b>${R.level[1] <= 2 ? 'いちばんの課題' : '気をつけたいところ'}</b>：${nm(b.sub)}</p>` : ''}`;
 }
 function cards() {
   const w = R.west, a = R.c12, k = R.c9;
